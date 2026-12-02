@@ -570,6 +570,18 @@ step_trim_weights <- function(spec, lower = 1, upper = NULL,
 #'   use a positive `lower`. Each may be a single number (the same bound for every
 #'   unit) or, together with `by`, a named vector of bounds per subgroup (names =
 #'   the `by` group levels), for differentiated trimming.
+#' @param max_ratio,min_ratio numeric or NULL. The band expressed as a multiple of
+#'   a reference weight instead of as absolute values, with `reference = "median"`:
+#'   the weights are pulled into `[min_ratio, max_ratio]` times the **median of the
+#'   weights arriving at this step**, computed within each `by` group. Mutually
+#'   exclusive with `lower`/`upper`. Because the reference is computed inside the
+#'   step rather than supplied from outside, the whole recipe stays a single chain
+#'   and the median is re-estimated on every replicate of [bootstrap_weights()] /
+#'   [jackknife_weights()].
+#' @param reference `"value"` (default) reads `lower`/`upper` as absolute weights;
+#'   `"median"` reads `min_ratio`/`max_ratio` as multiples of the median incoming
+#'   weight of each `by` group. The median must be positive: a group dominated by
+#'   negative calibration weights raises an error instead of collapsing.
 #' @param calfun distance function: "linear" (default; the range-restricted
 #'   Euclidean distance) or "raking" (the multiplicative distance, which keeps
 #'   the adjustment factors positive).
@@ -604,6 +616,16 @@ step_trim_weights <- function(spec, lower = 1, upper = NULL,
 #'                                 sex    = c(table(population$sex)))) |>
 #'   step_trim_calibrated(~ region + sex, lower = 5.5, upper = 13.5) |>
 #'   prep()
+#'
+#' # the same band as a multiple of the median weight arriving at the step,
+#' # computed inside the recipe (and re-computed on every bootstrap replicate)
+#' weighting_spec(sample_survey, base_weights = pw) |>
+#'   step_calibrate(method = "raking",
+#'                  margins = list(region = c(table(population$region)),
+#'                                 sex    = c(table(population$sex)))) |>
+#'   step_trim_calibrated(~ region + sex, max_ratio = 2, min_ratio = 0.5,
+#'                        reference = "median") |>
+#'   prep()
 #' @param id optional string: a stable identifier for this step, shown in the
 #'   recipe print-out and usable to select it in `collect_step_detail()`; defaults
 #'   to a derived `"<class>_<k>"`.
@@ -613,8 +635,11 @@ step_trim_weights <- function(spec, lower = 1, upper = NULL,
 step_trim_calibrated <- function(spec, formula, lower = NULL, upper = NULL,
                                  calfun = c("linear", "raking"), by = NULL,
                                  cluster = NULL, equal_within_cluster = FALSE,
-                                 maxit = 100L, tol = 1e-7, id = NULL) {
-  calfun <- match.arg(calfun)
+                                 maxit = 100L, tol = 1e-7,
+                                 max_ratio = NULL, min_ratio = NULL,
+                                 reference = c("value", "median"), id = NULL) {
+  calfun    <- match.arg(calfun)
+  reference <- match.arg(reference)
   equal_within_cluster <- .wf_flag(equal_within_cluster, "equal_within_cluster")
   id <- .wf_id(id)
   if (missing(formula) || !inherits(formula, "formula"))
@@ -632,8 +657,30 @@ step_trim_calibrated <- function(spec, formula, lower = NULL, upper = NULL,
                           "one per `by` group); got %s."), nm, deparse(b)[1]), call. = FALSE)
   }
   chk_bnd(lower, "lower"); chk_bnd(upper, "upper")
-  if (is.null(lower) && is.null(upper))
-    stop("Supply at least one of `lower` / `upper` (the absolute weight bounds).")
+  rel <- !is.null(max_ratio) || !is.null(min_ratio)
+  chk_ratio <- function(r, nm) {
+    if (is.null(r)) return(invisible())
+    if (!is.numeric(r) || length(r) != 1L || !is.finite(r) || r <= 0)
+      stop(sprintf("`%s` must be a single positive finite number.", nm), call. = FALSE)
+  }
+  chk_ratio(max_ratio, "max_ratio"); chk_ratio(min_ratio, "min_ratio")
+  if (!is.null(max_ratio) && !is.null(min_ratio) && min_ratio >= max_ratio)
+    stop("`min_ratio` must be strictly below `max_ratio`.", call. = FALSE)
+  if (identical(reference, "median")) {
+    if (!rel)
+      stop("reference = \"median\" needs `max_ratio` and/or `min_ratio`: the band as a ",
+           "multiple of the median weight arriving at this step.", call. = FALSE)
+    if (!is.null(lower) || !is.null(upper))
+      stop("Give either an absolute band (`lower` / `upper`) or a relative one ",
+           "(`max_ratio` / `min_ratio` with reference = \"median\"), not both.",
+           call. = FALSE)
+  } else if (rel) {
+    stop("`max_ratio` / `min_ratio` need reference = \"median\"; with the default ",
+         "reference = \"value\" the band is the absolute `lower` / `upper`.", call. = FALSE)
+  }
+  if (!rel && is.null(lower) && is.null(upper))
+    stop("Supply at least one of `lower` / `upper` (the absolute weight bounds), or a ",
+         "relative band with `max_ratio` / `min_ratio` and reference = \"median\".")
   # `lower`/`upper` may be a single number (same bound for every unit) or, with
   # `by`, a named vector of bounds per subgroup (names = the `by` group levels).
   if (!is.null(lower) && !is.null(upper) &&
@@ -647,14 +694,24 @@ step_trim_calibrated <- function(spec, formula, lower = NULL, upper = NULL,
   fmt <- function(b) if (is.null(b)) NA else if (length(b) > 1L) "by group" else format(b)
   step <- structure(
     list(
-      label   = sprintf("trimmed calibration [%s, %s]%s%s",
-                        if (is.null(lower)) "-Inf" else fmt(lower),
-                        if (is.null(upper)) "Inf"  else fmt(upper),
-                        if (!is.null(by)) sprintf(" by %s", by) else "",
-                        if (isTRUE(equal_within_cluster)) " (integrative)" else ""),
+      label   = if (rel)
+        sprintf("trimmed calibration [%s, %s] x median%s%s",
+                if (is.null(min_ratio)) "-Inf" else format(min_ratio),
+                if (is.null(max_ratio)) "Inf"  else format(max_ratio),
+                if (!is.null(by)) sprintf(" by %s", by) else "",
+                if (isTRUE(equal_within_cluster)) " (integrative)" else "")
+      else
+        sprintf("trimmed calibration [%s, %s]%s%s",
+                if (is.null(lower)) "-Inf" else fmt(lower),
+                if (is.null(upper)) "Inf"  else fmt(upper),
+                if (!is.null(by)) sprintf(" by %s", by) else "",
+                if (isTRUE(equal_within_cluster)) " (integrative)" else ""),
       formula = formula,
       lower   = lower,
       upper   = upper,
+      max_ratio = max_ratio,
+      min_ratio = min_ratio,
+      reference = reference,
       calfun  = calfun,
       by      = by,
       cluster = cluster,

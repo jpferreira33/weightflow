@@ -1,7 +1,17 @@
-# weightflow 1.3.1 (in development)
+# weightflow 1.4.0.9000 (development version)
 
 ## New features
 
+* `step_trim_calibrated()` takes a relative band: `max_ratio` / `min_ratio` with
+  `reference = "median"` bound the weights to a multiple of the median weight arriving at
+  the step, computed within each `by` group. The reference no longer has to be worked out
+  outside the recipe and fed back as absolute `lower` / `upper`, so the whole cascade stays
+  a single chain and the band is re-estimated on every replicate of `bootstrap_weights()`
+  and `jackknife_weights()`.
+
+# weightflow 1.3.1
+
+## New features
 * `step_round(method = "balanced")` takes `formula`, balancing on the calibration design
   rather than on the crossed cells of `by`.
 

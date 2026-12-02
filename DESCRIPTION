@@ -1,12 +1,13 @@
 Package: weightflow
 Title: Weighting Probability and Non-Probability Survey Samples with Recipe-Aware Replicate Variances
-Version: 1.3.1
+Version: 1.4.0.9000
 Authors@R: c(
     person("Juan Pablo", "Ferreira", email = "juanpablo.ferreira@fcea.edu.uy",
            role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-1884-8187")),
     person("Andrés", "Gutiérrez", role = "aut",
-           comment = c(ORCID = "0009-0007-2918-1932")))
+           comment = c(ORCID = "0009-0007-2918-1932")),
+    person("Yury Vanessa", "Ochoa Montes", role = "aut"))
 Description:
     Builds survey analysis weights by declaring the whole weighting process as
     an ordered recipe of explicit adjustments, estimated in a single call:
@@ -17,8 +18,9 @@ Description:
     integrative with one weight per cluster; a calibrated trim bounds the
     weights while keeping the control totals exact. Non-probability samples
     are weighted against a probability reference sample by pseudo-weighting,
-    mass imputation and doubly robust estimators that calibrate a single
-    weight on the fitted values of several working models and on the
+    mass imputation and doubly robust estimators, following Ferreira (2026)
+    <doi:10.1177/18747655261501357>: the doubly robust route calibrates a
+    single weight on the fitted values of several working models and on the
     population totals of the auxiliaries at once, so one multipurpose weight
     serves many variables. Variances come from a recipe-aware bootstrap and
     jackknife that re-apply the entire cascade on each replicate, so every
@@ -42,7 +44,7 @@ Suggests:
     rpart,
     ranger,
     testthat (>= 3.0.0),
-    survey,
+    survey (>= 4.1),
     srvyr,
     dplyr,
     tidyr,

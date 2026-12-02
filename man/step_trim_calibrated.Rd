@@ -15,6 +15,9 @@ step_trim_calibrated(
   equal_within_cluster = FALSE,
   maxit = 100L,
   tol = 1e-07,
+  max_ratio = NULL,
+  min_ratio = NULL,
+  reference = c("value", "median"),
   id = NULL
 )
 }
@@ -55,6 +58,20 @@ applies to that common household weight. Requires \code{cluster}. FALSE
 \item{maxit}{integer. Maximum iterations for the bounded solver.}
 
 \item{tol}{numeric. Convergence tolerance for the bounded solver.}
+
+\item{max_ratio, min_ratio}{numeric or NULL. The band expressed as a multiple of
+a reference weight instead of as absolute values, with \code{reference = "median"}:
+the weights are pulled into \verb{[min_ratio, max_ratio]} times the \strong{median of the
+weights arriving at this step}, computed within each \code{by} group. Mutually
+exclusive with \code{lower}/\code{upper}. Because the reference is computed inside the
+step rather than supplied from outside, the whole recipe stays a single chain
+and the median is re-estimated on every replicate of \code{\link[=bootstrap_weights]{bootstrap_weights()}} /
+\code{\link[=jackknife_weights]{jackknife_weights()}}.}
+
+\item{reference}{\code{"value"} (default) reads \code{lower}/\code{upper} as absolute weights;
+\code{"median"} reads \code{min_ratio}/\code{max_ratio} as multiples of the median incoming
+weight of each \code{by} group. The median must be positive: a group dominated by
+negative calibration weights raises an error instead of collapsing.}
 
 \item{id}{optional string: a stable identifier for this step, shown in the
 recipe print-out and usable to select it in \code{collect_step_detail()}; defaults
@@ -100,6 +117,16 @@ weighting_spec(sample_survey, base_weights = pw) |>
                  margins = list(region = c(table(population$region)),
                                 sex    = c(table(population$sex)))) |>
   step_trim_calibrated(~ region + sex, lower = 5.5, upper = 13.5) |>
+  prep()
+
+# the same band as a multiple of the median weight arriving at the step,
+# computed inside the recipe (and re-computed on every bootstrap replicate)
+weighting_spec(sample_survey, base_weights = pw) |>
+  step_calibrate(method = "raking",
+                 margins = list(region = c(table(population$region)),
+                                sex    = c(table(population$sex)))) |>
+  step_trim_calibrated(~ region + sex, max_ratio = 2, min_ratio = 0.5,
+                       reference = "median") |>
   prep()
 }
 \references{

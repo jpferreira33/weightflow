@@ -927,8 +927,34 @@ apply_step.step_trim_calibrated <- function(step, data, w) {
   if (!is.null(step$by) && !step$by %in% names(dd))
     stop(sprintf("`by` column '%s' not found in the data.", step$by))
   grp   <- if (is.null(step$by)) NULL else as.character(dd[[step$by]])
-  lower <- .expand_bound(step$lower, grp, length(d), -Inf, "lower")
-  upper <- .expand_bound(step$upper, grp, length(d),  Inf, "upper")
+  if (identical(step$reference, "median")) {
+    # Relative band. The reference is the median of the weights ARRIVING at this
+    # step, within each `by` group, so the whole recipe stays one chain and the
+    # reference is re-estimated on every bootstrap / jackknife replicate instead of
+    # being frozen outside it. `d` is the incoming active weight, which is what
+    # collect_weights() of the preceding step returns.
+    lower <- rep(-Inf, length(d)); upper <- rep(Inf, length(d))
+    gg <- if (is.null(grp)) rep("(all)", length(d)) else grp
+    for (g in unique(gg)) {
+      gi  <- which(gg == g)
+      med <- stats::median(d[gi])
+      # Same guard as step_trim(reference = "median"): a ratio to a non-positive
+      # reference is meaningless, and with a negative median the band would invert
+      # and collapse the group instead of trimming it.
+      if (!is.finite(med) || med <= 0)
+        stop(sprintf(paste0("step_trim_calibrated(reference = \"median\") needs a positive ",
+                            "reference, but group '%s' has a non-positive median incoming ",
+                            "weight (%s), which happens when the group is dominated by ",
+                            "negative calibration weights. Trim before that calibration, or ",
+                            "give absolute `lower` / `upper`."),
+                     g, format(round(med, 4))), call. = FALSE)
+      if (!is.null(step$max_ratio)) upper[gi] <- step$max_ratio * med
+      if (!is.null(step$min_ratio)) lower[gi] <- step$min_ratio * med
+    }
+  } else {
+    lower <- .expand_bound(step$lower, grp, length(d), -Inf, "lower")
+    upper <- .expand_bound(step$upper, grp, length(d),  Inf, "upper")
+  }
   if (any(lower >= upper))
     stop("`lower` must be strictly below `upper` (for every subgroup).")
   n_below <- sum(d < lower)

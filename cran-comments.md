@@ -37,13 +37,13 @@ All examples run: there is no `\dontrun{}` or `\donttest{}` in the package. The
 
 ## Note on the DOI
 
-DESCRIPTION, README and inst/CITATION cite the article describing the package,
-<doi:10.1177/18747655261484262> (Statistical Journal of the IAOS, advance
-online publication, 2026-09-09). The DOI resolves correctly in a browser, but
-the publisher (SAGE) returns HTTP 403 to automated requests, so a URL or DOI
-checker may report it as unreachable. This is a false positive from the
-publisher's bot protection, not a broken reference. The same note accompanied
-the 1.3.0 submission.
+DESCRIPTION cites two articles, <doi:10.1177/18747655261484262> and
+<doi:10.1177/18747655261501357>, both in the Statistical Journal of the IAOS;
+the first is also in README and inst/CITATION. Both DOIs resolve correctly in a
+browser, but the publisher (SAGE) returns HTTP 403 to automated requests, so a
+URL or DOI checker may report them as unreachable. This is a false positive
+from the publisher's bot protection, not a broken reference. The same note
+accompanied the 1.3.0 and 1.3.1 submissions.
 
 ## Note on spelling
 
