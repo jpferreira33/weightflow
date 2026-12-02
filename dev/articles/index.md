@@ -24,6 +24,8 @@
   weighting)](https://jpferreira33.github.io/weightflow/dev/articles/model-calibration.md):
 - [Calibrating to a reference
   survey](https://jpferreira33.github.io/weightflow/dev/articles/reference-survey.md):
+- [Non-probability
+  samples](https://jpferreira33.github.io/weightflow/dev/articles/nonprobability-samples.md):
 - [Trimming survey
   weights](https://jpferreira33.github.io/weightflow/dev/articles/trimming.md):
 - [Machine learning, cross-fitting and robust
@@ -43,11 +45,22 @@
 - [A full weighting pipeline on a real household survey (ECH
   2019)](https://jpferreira33.github.io/weightflow/dev/articles/ech-case-study.md):
 
+### Panels
+
+- [Rotating panels: net change, chaining and gross
+  flows](https://jpferreira33.github.io/weightflow/dev/articles/rotating-panels.md):
+- [Pure panels: the longitudinal weight and gross
+  flows](https://jpferreira33.github.io/weightflow/dev/articles/panel-longitudinal.md):
+- [Coordinated replication: what travels between
+  waves](https://jpferreira33.github.io/weightflow/dev/articles/coordinated-replication.md):
+- [Composite estimation: borrowing strength from the previous
+  wave](https://jpferreira33.github.io/weightflow/dev/articles/composite-estimation.md):
+
 ### Variance and validation
 
 - [Variance
   estimation](https://jpferreira33.github.io/weightflow/dev/articles/variance-estimation.md):
 - [Two-phase (double)
   sampling](https://jpferreira33.github.io/weightflow/dev/articles/two-phase-sampling.md):
-- [Validation against the survey
-  package](https://jpferreira33.github.io/weightflow/dev/articles/validation-against-survey.md):
+- [Validation against survey and
+  ReGenesees](https://jpferreira33.github.io/weightflow/dev/articles/validation.md):

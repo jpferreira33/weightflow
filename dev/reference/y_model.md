@@ -43,7 +43,7 @@ a model specification list.
 y_model(income ~ age + sex, engine = "glm")
 #> $formula
 #> income ~ age + sex
-#> <environment: 0x55bc71ff8398>
+#> <environment: 0x58fbbce9eb20>
 #> 
 #> $engine
 #> [1] "glm"

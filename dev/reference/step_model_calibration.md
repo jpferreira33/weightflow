@@ -1,4 +1,4 @@
-# Model-assisted calibration (Wu and Sitter 2001)
+# Model calibration (Wu and Sitter 2001)
 
 Fits a working model for each study variable, predicts it over the whole
 population, and calibrates the weights so that the sample total of every
@@ -20,8 +20,13 @@ step_model_calibration(
   population,
   x_totals = NULL,
   count = "Freq",
+  by = NULL,
   cluster = NULL,
   equal_within_cluster = FALSE,
+  calfun = c("linear", "logit", "raking"),
+  bounds = NULL,
+  maxit = 100L,
+  tol = 1e-07,
   crossfit = NULL,
   crossfit_seed = NULL,
   id = NULL
@@ -74,6 +79,32 @@ step_model_calibration(
   name of the counts column in the tidy `x_totals` data frames. Only
   used when `x_totals` is given in the tidy (data-frame) format.
 
+- by:
+
+  NULL (default), or a single column name: **partition** the sample by
+  that domain and calibrate each domain on its own units, exactly as
+  `by` does in
+  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md).
+  For model calibration that carries two consequences at once, which is
+  usually the reason for wanting it: every working model in `models` is
+  fitted on the units of its own domain and never sees the other
+  domains, and the `x_formula` totals are reproduced exactly **within**
+  each domain rather than only nationally. `population` must carry the
+  same domain column, and `x_totals`, if given, must be in the
+  per-domain (tidy) form – a national named vector would be applied to
+  every domain and the population counted once per domain.
+
+  The rank ceiling then binds per domain, and harder: domain \\g\\ must
+  carry its own \\q_A + K\\ constraints on its \\n_g\\ units, and with
+  `crossfit` each of its folds must leave enough rows to fit the model
+  coefficients. A domain too small for that is reported by name before
+  anything is solved, because the symptom of a singular per-domain
+  system is wild weights rather than an error. With linear working
+  models, fitting by domain is the same mechanism as cross-fitting – the
+  prediction columns leave the shared span – so the ceiling moves from
+  \\K \le q - q_A\\ to \\K \le Gq - q_A\\ with \\G\\ domains, and the
+  two compose.
+
 - cluster:
 
   name of the cluster id column (e.g. "household"), for equal weights
@@ -84,6 +115,30 @@ step_model_calibration(
   logical. If TRUE, integrative calibration: a single weight per
   cluster. Requires `cluster` and that the incoming weight be uniform
   within the cluster.
+
+- calfun:
+
+  distance function for the calibration, as in
+  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md):
+  `"linear"` (GREG, the default; closed form when unbounded), `"raking"`
+  or `"logit"` (both solved by the Deville-Sarndal iteration). `"logit"`
+  requires `bounds`.
+
+- bounds:
+
+  optional numeric `c(L, U)` with `L < 1 < U`, bounding the calibration
+  g-factor so the final weights stay in `[L, U]` times the incoming
+  weight (same meaning and validation as in
+  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)).
+  `NULL` (default) leaves the calibration unbounded. When set, the
+  g-factors are found by the bounded Deville-Sarndal iteration, which
+  keeps weights from turning negative or exploding; an infeasible range
+  raises a non-convergence warning.
+
+- maxit, tol:
+
+  iteration cap and convergence tolerance for the bounded / non-linear
+  solver (ignored for unbounded `calfun = "linear"`).
 
 - crossfit:
 
@@ -143,6 +198,7 @@ American Statistical Association*, 96(453), 185-193.
 Other weighting steps:
 [`step_assert()`](https://jpferreira33.github.io/weightflow/dev/reference/step_assert.md),
 [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md),
+[`step_cre()`](https://jpferreira33.github.io/weightflow/dev/reference/step_cre.md),
 [`step_drop_ineligible()`](https://jpferreira33.github.io/weightflow/dev/reference/step_drop_ineligible.md),
 [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md),
 [`step_nr_sensitivity()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nr_sensitivity.md),

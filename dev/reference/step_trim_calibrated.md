@@ -21,6 +21,9 @@ step_trim_calibrated(
   equal_within_cluster = FALSE,
   maxit = 100L,
   tol = 1e-07,
+  max_ratio = NULL,
+  min_ratio = NULL,
+  reference = c("value", "median"),
   id = NULL
 )
 ```
@@ -36,7 +39,10 @@ step_trim_calibrated(
   the auxiliaries whose calibration totals must be preserved (right-hand
   side only), e.g. `~ region + age_group`. Usually the same formula used
   in the preceding
-  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md).
+  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
+  (or the `x_formula` of the preceding
+  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md),
+  whose model-prediction totals are then preserved as well).
 
 - lower, upper:
 
@@ -81,6 +87,28 @@ step_trim_calibrated(
 
   numeric. Convergence tolerance for the bounded solver.
 
+- max_ratio, min_ratio:
+
+  numeric or NULL. The band expressed as a multiple of a reference
+  weight instead of as absolute values, with `reference = "median"`: the
+  weights are pulled into `[min_ratio, max_ratio]` times the **median of
+  the weights arriving at this step**, computed within each `by` group.
+  Mutually exclusive with `lower`/`upper`. Because the reference is
+  computed inside the step rather than supplied from outside, the whole
+  recipe stays a single chain and the median is re-estimated on every
+  replicate of
+  [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
+  /
+  [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md).
+
+- reference:
+
+  `"value"` (default) reads `lower`/`upper` as absolute weights;
+  `"median"` reads `min_ratio`/`max_ratio` as multiples of the median
+  incoming weight of each `by` group. The median must be positive: a
+  group dominated by negative calibration weights raises an error
+  instead of collapsing.
+
 - id:
 
   optional string: a stable identifier for this step, shown in the
@@ -109,10 +137,17 @@ to preserve every total, the totals that cannot be met are relaxed and a
 warning is raised.
 
 This step is meant to run **after** a
-[`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md):
+[`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
+or a
+[`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md):
 it acts on the active incoming weights (including any negative weights
 an unbounded linear calibration produced, which it can bring back into
-`[lower, upper]`) and leaves dropped units (weight 0) alone.
+`[lower, upper]`) and leaves dropped units (weight 0) alone. After a
+[`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md)
+it preserves both the known-margin totals and the model-prediction
+totals: that step saves its prediction columns, which this step appends
+to `formula`'s design so the trimmed weights keep every total the model
+calibration reproduced (pass the same `x_formula` as `formula`).
 
 ## References
 
@@ -132,6 +167,7 @@ exponential) family.
 Other weighting steps:
 [`step_assert()`](https://jpferreira33.github.io/weightflow/dev/reference/step_assert.md),
 [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md),
+[`step_cre()`](https://jpferreira33.github.io/weightflow/dev/reference/step_cre.md),
 [`step_drop_ineligible()`](https://jpferreira33.github.io/weightflow/dev/reference/step_drop_ineligible.md),
 [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md),
 [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md),
@@ -170,6 +206,35 @@ weighting_spec(sample_survey, base_weights = pw) |>
 #>                          base      467    4371  0.236     1.056   442
 #>        stage_1_step_calibrate      467    4495  0.295     1.087   430
 #>  stage_2_step_trim_calibrated      467    4495  0.297     1.088   429
+#> 
+#> deff_kish = 1 + CV^2 (Kish design effect from unequal weighting);
+#> n_eff = n_active / deff_kish. Both worsen with each adjustment and
+#> improve with trimming.
+#> 
+
+# the same band as a multiple of the median weight arriving at the step,
+# computed inside the recipe (and re-computed on every bootstrap replicate)
+weighting_spec(sample_survey, base_weights = pw) |>
+  step_calibrate(method = "raking",
+                 margins = list(region = c(table(population$region)),
+                                sex    = c(table(population$sex)))) |>
+  step_trim_calibrated(~ region + sex, max_ratio = 2, min_ratio = 0.5,
+                       reference = "median") |>
+  prep()
+#> 
+#> == Weighting specification (weightflow) ==
+#> Data    : 467 cases
+#> Base wts: pw
+#> Steps   :
+#>   1. calibration (raking)  [calibrate_1]
+#>   2. trimmed calibration [0.5, 2] x median  [trim_calibrated_1]
+#> Status  : estimated (prep)
+#> 
+#> Stage summary:
+#>                         stage n_active sum_wts cv_wts deff_kish n_eff
+#>                          base      467    4371  0.236     1.056   442
+#>        stage_1_step_calibrate      467    4495  0.295     1.087   430
+#>  stage_2_step_trim_calibrated      467    4495  0.295     1.087   430
 #> 
 #> deff_kish = 1 + CV^2 (Kish design effect from unequal weighting);
 #> n_eff = n_active / deff_kish. Both worsen with each adjustment and

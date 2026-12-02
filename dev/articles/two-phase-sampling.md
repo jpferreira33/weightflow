@@ -98,6 +98,7 @@ switches to the two-phase coupling automatically – no extra arguments:
 
 boot <- bootstrap_weights(spec, replicates = 200, seed = 1, progress = FALSE)
 boot_mean(boot, "income")
+#> boot_mean(): with a two-phase design the phase-1 multiplier is uncentred. It self-centres for a ratio only to first order, so this SE is mildly conservative (measured +5-8% in simulation); read it as a slight upper bound.
 #>   estimate        se ci_lower ci_upper
 #> 1 14.49937 0.2037054 14.10012 14.89863
 ```
@@ -116,6 +117,16 @@ as in most household surveys) and can be supplied through the `fpc`
 argument of
 [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
 when it is not.
+
+Note what `f1 = 0` does to the factor variance:
+$`(1-0)\,\pi_2 + (1-\pi_2) = 1`$ for every unit, so $`\pi_2`$ drops out
+of the *coupling*. With a negligible first-phase fraction each phase-2
+sampling unit simply gets an independent factor of variance 1 (a
+Bayesian-bootstrap / Exponential(1) multiplier). This is correct, not a
+bug: $`\pi_2`$ enters the estimate through the weights
+($`w = w_1/\pi_2`$), not through the resampling factor, so lowering
+$`\pi_2`$ does *not* move `d` when `f1 = 0` – it is the phase-1
+fraction, not $`\pi_2`$, that pulls `d` below 1.
 
 ## The cascade is re-run on every replicate
 
@@ -177,16 +188,45 @@ households.
 
 ## Scope
 
-This version covers a **Poisson (independent) second phase** whose
-sampling unit is nested in the first phase (the household-subsampling
-case). It does not yet cover a without-replacement second phase
-(`design = "srswor"`) or a coarser first-phase clustering (areas then
-households);
-[`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
-raises a clear error rather than silently undercovering when
-`strata`/`psu` are supplied with a two-phase recipe, and
+The second phase is modelled as a **Poisson (independent / Bernoulli)
+selection** of the sampling unit nested in the first phase (the
+household-subsampling case). This is deliberately the *general-purpose*
+model rather than one design per scheme: when the phase-2 sampling
+fraction is small – the usual situation, since a costly follow-up
+subsamples only a fraction of the first phase – a Poisson second phase
+closely approximates, and is slightly conservative for, the
+without-replacement and stratified subsampling schemes used in practice,
+because the finite-population correction they add is negligible at a
+small fraction. The per-unit factor therefore needs only the selection
+probability and the sampling unit, not the full phase-2 stratification.
+An exact stratified without-replacement second phase, and a coarser
+first-phase clustering (areas then households), are planned extensions;
+today
 [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md)
-refuses a two-phase recipe (use the bootstrap).
+refuses a two-phase recipe (use the bootstrap), and
+[`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
+raises a clear error rather than silently undercovering when first-phase
+`strata`/`psu` are supplied.
+
+**Means and ratios vs. totals.** The per-PSU Gamma factor is a
+Hansen-Hurwitz (uncentred) multiplier: its variance contribution enters
+through the sum of squares $`\sum d_k (w_k y_k)^2`$, not the
+stratum-centred Rao-Wu form $`\sum \frac{n_h}{n_h-1}\sum (z-\bar z)^2`$.
+For a **mean or ratio** the factor cancels between numerator and
+denominator to first order, so the estimate self-centres and the
+variance is *approximately* right — but the Gamma coupling is skewed and
+the second-order term of the ratio does not cancel, which leaves the SE
+mildly conservative (measured +5–8 % in simulation).
+[`boot_mean()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
+says so in a message; read its SE as a slight upper bound. For a
+**total** it does not cancel: the phase-1 component is then *materially*
+conservative and can overestimate the variance substantially (not merely
+“slightly”).
+[`boot_total()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
+and `two_phase_variance(estimator = "total")` therefore warn, and their
+SE should be read as an upper bound; use the `"mean"`/ratio path, or an
+exact stratified without-replacement second phase (a planned extension),
+when a tight total variance is required.
 
 ## References
 

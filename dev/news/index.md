@@ -1,282 +1,335 @@
 # Changelog
 
-## weightflow 1.2.0 (development version)
+## weightflow 1.4.0.9000 (development version)
+
+### New features
+
+- [`step_trim_calibrated()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_calibrated.md)
+  takes a relative band: `max_ratio` / `min_ratio` with
+  `reference = "median"` bound the weights to a multiple of the median
+  weight arriving at the step, computed within each `by` group. The
+  reference no longer has to be worked out outside the recipe and fed
+  back as absolute `lower` / `upper`, so the whole cascade stays a
+  single chain and the band is re-estimated on every replicate of
+  [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
+  and
+  [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md).
+
+## weightflow 1.3.1
+
+CRAN release: 2026-10-16
+
+### New features
+
+- `step_round(method = "balanced")` takes `formula`, balancing on the
+  calibration design rather than on the crossed cells of `by`.
+
+- [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md)
+  and
+  [`step_pseudoweight()`](https://jpferreira33.github.io/weightflow/dev/reference/step_pseudoweight.md)
+  take `by`, fitting and calibrating one domain at a time.
+
+- [`step_cre()`](https://jpferreira33.github.io/weightflow/dev/reference/step_cre.md)
+  takes `n_groups`, so the equal-representation target comes from the
+  design and not from the responding sample, and `rescale_previous` for
+  a previous wave whose population differs from the current one.
+
+- [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md)
+  takes `groups` and `seed`, for a delete-a-group jackknife, and
+  `max_replicates`, which stops a run before it builds more replicates
+  than intended.
+
+- `ci_type` and `df` on the estimation entry points, for Student t
+  intervals when the design degrees of freedom are few.
+
+- [`print()`](https://rdrr.io/r/base/print.html) on a bootstrap object
+  reports the Monte Carlo error of its standard errors.
+
+### Bug fixes
+
+- A
+  [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)
+  kept its weights in positional order: reordering or subsetting its
+  rows misaligned them silently. They now travel with the rows.
+
+- Warnings and diagnostics across the pseudo-weighting, panel, trimming
+  and calibration steps now fire where they were silent, stop firing on
+  sound models, and state what a variance assumes about a reference
+  survey. In particular a non-probability recipe is no longer accepted
+  in silence when it adjusts nothing, pseudo-weights twice, or is
+  exported to `survey` as if it had a sampling design. Report values are
+  escaped in the HTML.
+
+### Documentation
+
+- The non-probability article was rewritten around the
+  multipurpose-calibration argument: what one weight for many variables
+  costs, why a flexible working model is needed, and the rank ceiling on
+  the number of control totals a linear in-sample model can carry. The
+  rotating-panel, longitudinal-panel, composite-estimation and
+  quick-start articles were rebuilt around the same figures.
+
+- Vignette figures now ship as standalone `.svg` files embedded as data
+  URIs. Inline SVG did not survive the HTML post-processing: re-parsing
+  the rendered page converts attribute names to lower case, which is
+  correct for HTML but fatal for SVG (`viewBox` becomes `viewbox`), and
+  a figure with a relative width and no explicit height collapsed to
+  zero height. A data URI is a single attribute value and is copied
+  verbatim.
+
+## weightflow 1.3.0
+
+CRAN release: 2026-09-11
+
+### New features
+
+- **Rotating and pure panels.**
+  [`panel_design()`](https://jpferreira33.github.io/weightflow/dev/reference/panel_design.md)
+  reads the unit x wave structure and the rotation calendar – and, given
+  a `cluster`, the overlap at the cluster level too, which is the one
+  the rotation calendar describes (the unit-level figure is that overlap
+  net of within-household churn);
+  [`panel_merge()`](https://jpferreira33.github.io/weightflow/dev/reference/panel_merge.md)
+  builds the longitudinal file;
+  [`panel_pr()`](https://jpferreira33.github.io/weightflow/dev/reference/panel_pr.md)
+  and
+  [`step_panel_overlap()`](https://jpferreira33.github.io/weightflow/dev/reference/step_panel_overlap.md)
+  apply the panel-selection probability;
+  [`step_attrition()`](https://jpferreira33.github.io/weightflow/dev/reference/step_attrition.md)
+  is the panel-facing nonresponse adjustment and takes the full argument
+  list of
+  [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md),
+  `crossfit` included; and
+  [`step_longitudinal()`](https://jpferreira33.github.io/weightflow/dev/reference/step_cross_sectional.md)
+  /
+  [`step_cross_sectional()`](https://jpferreira33.github.io/weightflow/dev/reference/step_cross_sectional.md)
+  declare which weight a recipe is building.
+
+- **Net change with a coordinated variance.**
+  [`wave_bootstrap()`](https://jpferreira33.github.io/weightflow/dev/reference/wave_bootstrap.md)
+  and
+  [`wave_jackknife()`](https://jpferreira33.github.io/weightflow/dev/reference/wave_jackknife.md)
+  resample PSUs *coordinately* across waves, so the sample overlap shows
+  up as covariance instead of being ignored.
+  [`change_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/change_estimate.md)
+  (with
+  [`change_mean()`](https://jpferreira33.github.io/weightflow/dev/reference/change_estimate.md)
+  /
+  [`change_total()`](https://jpferreira33.github.io/weightflow/dev/reference/change_estimate.md),
+  absolute or relative, optionally by domain),
+  [`level_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/level_estimate.md)
+  and `panel_estimate(contrast = )` read the estimates off those
+  replicates. Both engines take `lonely_psu` as
+  [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
+  does, because a stratum with a single PSU contributes no variance to a
+  change either; the collapse map is built over all the waves at once so
+  the replicate pairing survives it.
+
+- **Chained production:
+  [`wave_step()`](https://jpferreira33.github.io/weightflow/dev/reference/wave_step.md),
+  [`wave_carry()`](https://jpferreira33.github.io/weightflow/dev/reference/wave_carry.md),
+  [`wave_contrast()`](https://jpferreira33.github.io/weightflow/dev/reference/wave_contrast.md).**
+  One period at a time, as an office actually publishes: each run leaves
+  a compact *carry* that the next one needs, and
+  [`wave_contrast()`](https://jpferreira33.github.io/weightflow/dev/reference/wave_contrast.md)
+  estimates any linear combination over a chain (a rolling quarter, an
+  annual average) from the saved carries alone.
+
+- **Composite (regression composite) estimation:
+  [`step_cre()`](https://jpferreira33.github.io/weightflow/dev/reference/step_cre.md).**
+  The MR1/MR2 estimator of the Canadian LFS and Uruguay’s ECH, including
+  the equal-representation constraints across rotation groups, with
+  `Zhat` re-estimated inside every replicate. The step reports the
+  quality of the wave-to-wave link it depends on – the overlap rate, the
+  births, and how many non-birth units failed to link – and warns when
+  that failure rate gets high, because a broken linkage key attenuates
+  the estimated change rather than announcing itself.
+
+- **Gross flows.**
+  [`transition_matrix()`](https://jpferreira33.github.io/weightflow/dev/reference/transition_matrix.md),
+  [`boot_transition()`](https://jpferreira33.github.io/weightflow/dev/reference/boot_transition.md)
+  and
+  [`boot_flows()`](https://jpferreira33.github.io/weightflow/dev/reference/boot_flows.md)
+  give the weighted flow between states across waves, as conditional or
+  joint distributions and as population totals with standard errors and
+  net flows.
+
+- **A declarative estimation grammar.**
+  [`step_domain()`](https://jpferreira33.github.io/weightflow/dev/reference/step_domain.md),
+  [`step_filter()`](https://jpferreira33.github.io/weightflow/dev/reference/step_domain.md),
+  [`step_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_domain.md)
+  and
+  [`collect_estimates()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_estimates.md)
+  run over a saved replicate object, so the expensive replicate build
+  happens once and many estimates are read off it. Units whose domain
+  value is missing are reported rather than quietly dropped, so it is
+  visible when the cells will not add up to the overall figure. Every
+  verb of the statistic DSL validates its arguments against the wave
+  data, because a replicate object will put a standard error and a
+  confidence interval on whatever number it is handed: an estimand must
+  give one numeric or logical value per unit (so `prop()` takes a
+  condition, `prop(status == "unemployed")`, and refuses a factor rather
+  than averaging its integer codes), `p` in `quantile(var, p)` must be a
+  probability in `[0, 1]` (`0.5`, not `50`), `level` must be a
+  proportion, and `ratio(num, den)` is taken over the domain where both
+  are observed – matching `survey::svyratio(na.rm = TRUE)` exactly –
+  rather than dropping the missing rows of each sum independently. A
+  domain column may not be named after one of the result table’s own
+  columns.
+
+- **[`report_panel()`](https://jpferreira33.github.io/weightflow/dev/reference/report_panel.md)**,
+  a self-contained HTML quality report for a panel run, and new panel
+  alerts (`PN-01`, `PN-02`, `PN-06`, `PN-07`, `PN-08`) plus an alert
+  when a nonresponse adjustment stops preserving the eligible total.
+
+- **Exact multinomial PSU resampling** is the default in the panel
+  engines (`resample = "multinom"`): the per-stratum resample counts sum
+  to `m_h`, which removes an ~8-10% inflation of the composite change SE
+  seen in simulation. Within a stratum the PSUs are ordered by how many
+  waves they appear in, so the units that carry the overlap get the
+  exactly-coordinated draws and the answer does not depend on which PSU
+  ids happen to rotate out.
+
+- Smaller additions: `bounds` and `calfun` for
+  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md),
+  [`step_trim_calibrated()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_calibrated.md)
+  after a model-calibration step, and `refit_steps` to choose which
+  steps are re-run per replicate.
+
+- Four new vignettes: *Rotating panels*, *Pure panels*, *Coordinated
+  replication* and *Composite estimation*. The change variance is now
+  also validated against an analytic estimator from a different family
+  (Berger and Priam 2016, via `ReGenesees::svyDelta()`), with the
+  reference values frozen in the test suite.
+
+### Bug fixes
+
+These are fixes against **1.2.0 as published**. The panel layer is new
+in this release, so nothing about it appears here: what it does and what
+it checks is described under New features.
+
+- Response-propensity models could diverge under production design
+  weights: a binomial GLM reads the prior weights as the number of
+  trials, so large design weights started the fit at the separation
+  boundary and the fitted propensities collapsed. Model weights are now
+  normalized to mean 1 wherever a weighted binomial model is fitted,
+  which leaves the estimates invariant.
+
+- **Recipe files are safe to exchange.**
+  [`read_recipe()`](https://jpferreira33.github.io/weightflow/dev/reference/read_recipe.md)
+  accepts only a whitelist of data-manipulation calls in the conditions
+  and formulas a recipe stores, unless `allow_code = TRUE`; before, a
+  hand-edited condition still ran on the first
+  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md).
+  And
+  [`write_recipe()`](https://jpferreira33.github.io/weightflow/dev/reference/write_recipe.md)
+  no longer serializes a `population =` data frame value by value: it is
+  stored as a descriptor and asked back through `references =`, as
+  [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)
+  already was.
+
+- Adjustment cells are keyed unambiguously. A `by` value containing the
+  `" | "` separator, or equal to the `"(missing)"` sentinel, used to
+  collapse two different cells into one – with the wrong adjustment
+  factor for both, and the “cell with no respondents” alert suppressed
+  because the empty half was absorbed by the full one.
+
+- Two publication gates that failed open are closed:
+  [`disclosure_risk()`](https://jpferreira33.github.io/weightflow/dev/reference/disclosure_risk.md)
+  silently skipped cells with a missing value or a non-positive median
+  weight, leaving those units out of the screen for weight dominance,
+  and
+  [`as_sae_input()`](https://jpferreira33.github.io/weightflow/dev/reference/as_sae_input.md)
+  rated both a missing-domain area and a zero-variance domain as
+  publishable.
+
+- `step_round("preserve_total")` breaks ties in the fractional part at
+  random rather than by row order, which was moving mass systematically
+  towards whatever the file was sorted by while reporting the grand
+  total as preserved. Call
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) before
+  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md)
+  for a reproducible result, as `method = "balanced"` already required.
+
+- The model-assisted and propensity steps are steadier under
+  cross-fitting: whether a
+  [`y_model()`](https://jpferreira33.github.io/weightflow/dev/reference/y_model.md)
+  is a regression or a classification is decided once over the whole
+  sample instead of inside each fold (and an explicit `family` is
+  respected), propensities at the 0/1 boundary warn instead of being
+  clamped in silence, and a fold whose training set has only respondents
+  says so rather than failing inside the model engine.
+
+- The HTML reports describe the active weights, negatives included, in
+  the weight-distribution card and the matching Status check; a column
+  name containing a space no longer aborts the whole report; and the
+  trimming note names the direction the weight total moved when the
+  bounds could not be met.
+
+- [`boot_total()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
+  warns that the two-phase total variance is conservative, which it was
+  silently before, and the wave engines reject `NA` or blank in `strata`
+  / `psu`, as
+  [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
+  has since 1.2.0 – those rows paste into one design key and were
+  resampled as a single pseudo-PSU, understating the variance.
+
+- Stricter validation and robustness fixes for degenerate and edge-case
+  inputs across the cascade, trimming and the auxiliary outputs, each
+  with a regression test.
+
+## weightflow 1.2.0
+
+CRAN release: 2026-08-30
 
 ### New features
 
 - **Two-phase (double) sampling.**
-  **[`step_subsample()`](https://jpferreira33.github.io/weightflow/dev/reference/step_subsample.md)**
-  records a second phase of sampling – a subsample of the first-phase
-  units drawn for a costlier follow-up – expanding the subsampled units
-  by the inverse phase-2 probability and dropping the rest. When the
-  recipe contains it,
-  [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
-  switches to the two-phase variance `V = V1 + V2`: the phase-1 sampling
-  variance plus the expected conditional variance of the phase-2
-  subsample, which a single-phase bootstrap would miss. The per-unit
-  resampling factor has variance `(1 - f1) * pi2 + (1 - pi2)`, the sum
-  of the phase-1 component (seen through the subsample) and the phase-2
-  conditional component (the additive coupling `lambda1 + lambda2 - 1`);
-  a naive product `lambda1 * lambda2` over-counts the interaction term
-  and is too wide. The factor is drawn from a strictly positive Gamma of
-  that mean and variance, so every replicate weight stays positive and a
-  downstream propensity/GLM step re-runs cleanly. The whole recipe (both
-  cascades) is re-run per replicate, so nonresponse and calibration
-  downstream of the subsample are captured automatically. This first
-  version covers a Poisson (independent) second phase nested in the
-  first (the household-subsampling case), with the phase-1 fraction `f1`
-  taken from `fpc` (0 by default). Calibrating the subsample to the
-  first-phase sample – the two-phase regression estimator (Fuller 1998),
-  where the control totals are estimated by the larger first phase –
-  needs no extra machinery: compose
   [`step_subsample()`](https://jpferreira33.github.io/weightflow/dev/reference/step_subsample.md)
-  with a
-  [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)
-  built from the first-phase sample and its replicate weights, and the
-  two variance components separate on their own (Opsomer and Erciulescu
-  2021). Validated against Monte Carlo (ratio ~ 1.0) including
-  calibration re-run per replicate, second-phase nonresponse,
-  clustering, and calibration to first-phase estimates; see the
-  two-phase methodology notes.
+  records a second phase and the bootstrap returns the variance split
+  into its two components (`V = V1 + V2`).
 - **Non-probability samples.**
-  `weighting_spec(base_weights = NULL, nonprob = TRUE)` starts an opt-in
-  panel / volunteer / river sample with a base weight of 1 and records
-  that it is non-probability (the report declares it and adds the
-  methodological caveat).
-  **[`step_pseudoweight()`](https://jpferreira33.github.io/weightflow/dev/reference/step_pseudoweight.md)**
-  then estimates each unit’s participation propensity against a
-  [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)
-  and assigns the inverse-propensity pseudo-weight (Elliott and Valliant
-  2017), stacking the two samples internally (no manual pooling).
-  Passing the reference’s replicate weights through
-  `reference_sample(replicates = )` propagates its sampling variance
-  through the recipe-aware bootstrap. A non-probability sample can also
-  be adjusted by calibrating to a
-  [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)
-  with
-  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
-  /
-  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md)
-  (model-based), or by combining both (doubly robust).
-- **[`step_nr_sensitivity()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nr_sensitivity.md)**
-  and
-  **[`nr_sensitivity()`](https://jpferreira33.github.io/weightflow/dev/reference/nr_sensitivity.md)**
-  add a sensitivity analysis for nonignorable nonresponse or selection,
-  following the proxy pattern-mixture model of Andridge and Little
-  (2011). The step changes no weights: it reduces the auxiliaries to a
-  single proxy (the respondent regression prediction of the study
-  variable) and, over a grid of a single sensitivity parameter phi in
-  \[0, 1\] (from ignorable-given-the-proxy at 0 to depending only on the
-  outcome at 1), reports the adjusted mean, producing an *ignorance
-  interval* to read next to the sampling confidence interval. The report
-  gains a matching block (one per study variable when several are
-  analysed). An `eligible` argument (the mirror of the one in
-  [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md))
-  keeps out-of-scope units out of the nonrespondent set, `phi = 0` (MAR)
-  is always anchored in the grid, and the same machinery covers a
-  non-probability sample (participants as respondents, reference units
-  as nonrespondents). The estimator, mu(phi) = ybar_r + (1 -
-  pi)(s_yr/s_xr) m(phi) (xbar_nr - xbar_r) with m(phi) = ((1 - phi)
-  rho + phi)/((1 - phi) + phi rho), is validated by a Monte Carlo test
-  that recovers the true mean at the generating phi.
-- **[`data_defect()`](https://jpferreira33.github.io/weightflow/dev/reference/data_defect.md)**
-  and a prominent report block bring the data-defect view of Meng (2018)
-  to non-probability samples: the effective sample size is governed by
-  the correlation between the outcome and participation, not by the raw
-  size, so a large opt-in sample can carry a small effective one.
-  Because that correlation on the target variable is not observable from
-  the sample, the report shows the effective size across a grid of
-  plausible residual values (an ignorance range, not a single number),
-  alongside the measurable selection strength on the covariates that
-  pseudo-weighting corrects.
-- **[`write_recipe()`](https://jpferreira33.github.io/weightflow/dev/reference/write_recipe.md)
-  /
-  [`read_recipe()`](https://jpferreira33.github.io/weightflow/dev/reference/read_recipe.md)**
-  serialize the recipe (the weighting method, not the data) to a
-  human-readable YAML file and read it back. The file is a versionable
-  metadata artifact you can review in a pull request or archive next to
-  the report;
-  [`read_recipe()`](https://jpferreira33.github.io/weightflow/dev/reference/read_recipe.md)
-  returns an inspectable manifest, or, given `data`, rebuilds an
-  executable `weighting_spec` ready for
-  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md).
-  A
-  [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)
-  is stored as a descriptor only (its microdata is not metadata) and is
-  passed back in at read time; small control-totals tables (tidy
-  `totals`) are serialized in full, while a data frame larger than
-  10,000 rows is treated as microdata and rejected.
-  `write_recipe(timestamp = FALSE)` gives byte-identical output for
-  clean version-control diffs. Needs the `yaml` package.
-- **`domain_summary(min_n_eff = )`** turns the implicit per-domain
-  reliability read into an explicit publication gate: it adds a
-  `publishable` column (whether the domain reaches the threshold at the
-  final stage) and warns which domains fall below it, pointing to
-  small-area estimation
-  ([`as_sae_input()`](https://jpferreira33.github.io/weightflow/dev/reference/as_sae_input.md))
-  for those.
-- **Confidentiality tools for public-use files.**
-  `collect_replicate_weights(scramble = TRUE)` permutes the replicate
-  columns (moving their scale factors in lockstep, so the variance is
-  identical) and drops the design identifier columns, so the exported
-  replicate weights do not reveal the sampling design.
-  [`disclosure_risk()`](https://jpferreira33.github.io/weightflow/dev/reference/disclosure_risk.md)
-  flags units whose final weight is an outlier within a publication cell
-  (a re-identification risk), reporting each unit’s share of the cell
-  weight; trimming is the usual remedy.
-- **[`as_sae_input()`](https://jpferreira33.github.io/weightflow/dev/reference/as_sae_input.md)**
-  exports, for each study domain, the direct estimate, its recipe-aware
-  design-based standard error (from the replicate weights), the
-  effective sample size and a CV-based publishability rating, in the
-  shape a Fay-Herriot area-level model consumes. It bridges weightflow
-  to the small-area-estimation packages (`emdi`, `sae`, `hbsae`) without
-  fitting any SAE model itself.
-- **[`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)**
-  lets
-  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md)
-  calibrate to a weighted reference survey instead of a full population
-  frame: the model is fit on the sample, projected onto the reference
-  survey, and the calibration targets are the design-weighted totals of
-  the projection (an estimate of the population totals). A reference
-  with all weights equal to 1 reproduces the plain-frame behaviour
-  exactly. Passing the reference survey’s replicate weights through
-  `replicates=` propagates its sampling variance through the
-  recipe-aware bootstrap (each replicate re-estimates the totals from
-  the paired reference replicate; Opsomer and Erciulescu 2021); without
-  them the totals are treated as fixed.
-- **[`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
-  accepts a
-  [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md)
-  too** (all three methods: raking, poststratify, linear/GREG). Pass
-  `population = reference_sample(...)` with a `formula` naming the
-  calibration variables; the targets are the design-weighted sums over
-  the reference, and their sampling variance propagates through the
-  bootstrap when replicate weights are supplied.
-- **The HTML report reflects estimated control totals.** When
-  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
-  or
-  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md)
-  calibrate to a
+  [`step_pseudoweight()`](https://jpferreira33.github.io/weightflow/dev/reference/step_pseudoweight.md)
+  (pseudo-weighting, mass imputation and doubly robust estimators),
+  [`step_nr_sensitivity()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nr_sensitivity.md)
+  for nonignorable nonresponse, and
+  [`data_defect()`](https://jpferreira33.github.io/weightflow/dev/reference/data_defect.md)
+  for the Meng (2018) view.
+- **Calibrate to a reference survey** with
   [`reference_sample()`](https://jpferreira33.github.io/weightflow/dev/reference/reference_sample.md),
-  the step narrative states the totals are estimated (not census
-  figures) and whether their sampling variance is propagated (replicate
-  weights supplied; Opsomer and Erciulescu 2021) or treated as fixed;
-  the replication card carries the matching note.
-- **[`weighting_alerts()`](https://jpferreira33.github.io/weightflow/dev/reference/weighting_alerts.md)
+  propagating the reference’s own sampling error.
+- **Recipes as files.**
+  [`write_recipe()`](https://jpferreira33.github.io/weightflow/dev/reference/write_recipe.md)
+  /
+  [`read_recipe()`](https://jpferreira33.github.io/weightflow/dev/reference/read_recipe.md)
+  serialize the method (not the data) to a versionable YAML manifest.
+- **Confidentiality and hand-off.**
+  `collect_replicate_weights(scramble = TRUE)`,
+  [`disclosure_risk()`](https://jpferreira33.github.io/weightflow/dev/reference/disclosure_risk.md),
   and
-  [`has_alerts()`](https://jpferreira33.github.io/weightflow/dev/reference/weighting_alerts.md)**
-  read the quality incidents recorded by
-  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md).
-  Every incident now lands in `$alerts`, including warnings a step
-  raises internally (such as a calibration that could not meet its
-  constraints), so `$alerts` is the single reliable channel for
-  programmatic quality control even when the surrounding warnings were
-  suppressed.
-- **[`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
-  gains a finite-population correction (`fpc=`).** Give the first-stage
-  sampling fraction as a column name, a single number, or a vector named
-  by stratum; the `(1 - f_h)` factor is folded into the Rao-Wu rescaling
-  (Rao, Wu and Yue 1992; Beaumont and Patak 2012). `fpc = 0` / `NULL`
-  reproduces the with-replacement bootstrap exactly. Matters for the
-  high sampling fractions common in LatAm household surveys.
-- **`t` and percentile confidence intervals.**
-  [`bootstrap_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
-  gains `ci_type = c("normal", "t", "percentile")` and
-  [`jackknife_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_estimate.md)
-  gains `ci_type = c("normal", "t")`; both carry the design degrees of
-  freedom (`$df` = total PSUs minus strata) so the `t` interval is not
-  anticonservative with few PSUs. Default stays `"normal"`.
-- **Stable step ids.** Every `step_*()` gains an `id` argument and, by
-  default, a unique derived id (`"<class>_<k>"`, e.g. `calibrate_1`).
-  The id is shown in the recipe print-out and can be used to select a
-  step in `collect_step_detail(step = "calibrate_1")`. Two steps of the
-  same class are no longer indistinguishable, and a custom
-  `id = "trim_final"` must be unique within the recipe.
+  [`as_sae_input()`](https://jpferreira33.github.io/weightflow/dev/reference/as_sae_input.md)
+  for small-area models.
+- **Quality control.**
+  [`weighting_alerts()`](https://jpferreira33.github.io/weightflow/dev/reference/weighting_alerts.md)
+  /
+  [`has_alerts()`](https://jpferreira33.github.io/weightflow/dev/reference/weighting_alerts.md)
+  as a single programmatic channel, `domain_summary(min_n_eff = )` as an
+  explicit publication gate, and stable `id`s on every step.
+- **Finite-population correction** (`fpc`) and `t` / percentile
+  confidence intervals in the replicate estimators.
 
 ### Bug fixes
 
-- **Behaviour change:**
-  [`boot_mean()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md),
-  [`jack_mean()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_estimate.md)
-  and
-  [`collect_replicate_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_replicate_weights.md)
-  now keep active negative weights (a valid unbounded GREG output)
-  rather than dropping them, matching the totals estimators and the
-  [`as_svydesign()`](https://jpferreira33.github.io/weightflow/dev/reference/as_svydesign.md)
-  /
-  [`as_svrepdesign()`](https://jpferreira33.github.io/weightflow/dev/reference/as_svydesign.md)
-  export. Estimates and standard errors may shift where a linear (GREG)
-  calibration produced negative weights; the new results are the
-  consistent ones.
-- Constructor argument validation is stricter: several `step_*()`
-  functions now reject out-of-range or non-numeric values (trimming
-  ratios, bounds, tolerances and iteration caps, assertion thresholds)
-  at build time instead of failing later or passing silently.
-- Various robustness fixes for uncommon or malformed inputs, including
-  missing values in calibration auxiliaries and post-stratification
-  cells, negative calibration weights, empty or absent cells, degenerate
-  bounds, integrative trimming with non-uniform incoming weights, and
-  domain calibration with a scalar continuous total. Each fix is covered
-  by a regression test.
-- Further report honesty fixes: the status checklist no longer makes
-  vacuous claims (a “no extreme weights” or “all calibration steps
-  converged” line only when there are weights, or calibration steps, to
-  speak of); a post-stratification-only recipe now gets the “constraints
-  preserved” credit; and a step that does not track convergence reports
-  its iteration count without claiming it converged.
-- Report honesty fixes for domain calibration and estimated control
-  totals: the calibration-drift table is now computed within each
-  domain, and the reference-survey variance is only described as
-  propagated for a bootstrap (the jackknife treats the totals as fixed).
-- [`bootstrap_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
-  and
-  [`jackknife_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_estimate.md)
-  no longer pass a failed (all-NA) replicate to a user statistic, and
-  enforce a constant statistic length, so a non-NA-safe or vector-valued
-  statistic no longer aborts the whole estimate.
-- [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
-  records the resolved design (`$design`: the per-stratum sampling
-  fraction, PSU count, effective resample size, and whether lonely
-  strata were collapsed), so the effective design is auditable from the
-  object rather than only from the arguments passed.
-- Broader, more consistent argument validation across the step
-  constructors (flags given as strings, non-integer or infinite counts,
-  non-numeric trimming bounds, malformed
-  [`y_model()`](https://jpferreira33.github.io/weightflow/dev/reference/y_model.md)
-  and `id` values, and `penalty` with a non-Euclidean distance) now
-  fails at build time with a clear message instead of a later cryptic
-  error. Blank primary sampling unit or stratum ids are also rejected
-  before resampling.
-- The HTML report and its CSV export received accuracy and formatting
-  fixes, and the report no longer errors on legal edge cases such as an
-  open trimming bound.
-- Documentation updates, including a correspondence table for arguments
-  that name the same concept across functions (`?weightflow-concepts`),
-  a new `?weightflow-alerts` catalogue of the quality alerts
-  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md)
-  can raise, and `@family` cross-links across the step, variance and
-  cascade-audit functions for easier navigation.
-- [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
-  now warns when both `margins` and `totals` are supplied (`totals` wins
-  and `margins` was being dropped silently).
-- [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md)
-  also guards missing values in the `y_model` predictor variables on the
-  population frame (not only the `x_formula` variables), so an `NA`
-  there no longer reaches the model engine.
-- [`step_pseudoweight()`](https://jpferreira33.github.io/weightflow/dev/reference/step_pseudoweight.md)
-  hardening: participation propensities are clamped away from both 0 and
-  1 (a propensity of exactly 1, which a pure tree or forest leaf can
-  return, no longer sends the pseudo-weight to 0 and silently drops the
-  unit), and a near-1 propensity is now flagged. The step also exposes
-  its pooled propensity so the report renders the common-support,
-  calibration, Brier and AUC diagnostics and a methodological paragraph;
-  warns when the factor levels of a covariate differ between the sample
-  and the reference, and when `num_classes` collapses under
-  near-constant propensities; drops the internal all-ones base column
-  from
-  [`collect_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_weights.md);
-  and `bootstrap_weights(fpc = )` is ignored (with a warning) for a
-  non-probability sample.
+- Cells for `by`-based steps are now built over the units still active,
+  so units dropped earlier no longer raise spurious `(missing)` cells.
+- **Behaviour change:** the mean estimators and replicate-weight exports
+  keep active negative weights (a valid GREG output), matching the
+  totals estimators and `survey`.
+- Stricter, earlier argument validation across the step constructors and
+  estimators, plus robustness fixes for malformed and edge-case inputs,
+  each with a regression test.
+- Documentation: `?weightflow-concepts` (argument correspondence with
+  `survey`) and `?weightflow-alerts` (the alert catalogue).
 
 ## weightflow 1.1.0
 
@@ -287,60 +340,28 @@ CRAN release: 2026-08-19
 - **Diagnostics report suite.**
   [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md)
   gains a per-step card reading the bias-variance trade-off of each
-  adjustment, with quality alerts for trimming, calibration,
-  machine-learning propensity models and nonresponse-by-calibration.
-- **Honest variance for machine-learning adjustments.** A flexible
-  learner (tree / forest / boost) run without `crossfit` now raises an
-  alert, since same-sample predictions can understate the variance even
-  under recipe-aware replication; the `ranger` seed is fixed so the
-  forest’s noise no longer enters the replicates.
-- **[`collect_replicate_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_replicate_weights.md)
-  also exports delete-a-PSU jackknife objects**, with the `type` /
-  `scale` / `rscales` needed by `survey` / `srvyr` (first argument
-  renamed `boot` -\> `object`).
-- **Iterative recipe refinement.** Adding a step to a prepped recipe
-  clears the results with a message and re-runs the cascade on the next
-  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md),
-  so stale weights cannot be read by accident.
-- **Per-subgroup trimming.**
-  [`step_trim_calibrated()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_calibrated.md)
-  gains a `by` argument and per-group `lower` / `upper` bounds
-  (requested by ECLAC).
-- **[`collect_propensities()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_propensities.md)**
-  recovers the per-unit response propensities fitted by a
-  `step_nonresponse(method = "propensity")` step from a prepped recipe,
-  so their distribution can be inspected before the adjusted weights are
-  trusted; it returns the same information whether the adjustment was
-  made at the unit level or, through `cluster`, at the household level
-  (the household propensity is broadcast to its members). It also
-  returns `.factor` (the multiplier actually applied to each unit) and,
-  with propensity classes, `.class`; note that `1/.propensity`
-  reconstructs the applied factor only when `num_classes = NULL`.
-  Requested by ECLAC.
-- **[`collect_step_detail()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_step_detail.md)**
-  is a generic companion to
-  [`collect_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_weights.md):
-  for any step it returns the weight each unit received (`.weight_in`)
-  and the multiplier the step applied (`.factor`, read from the stored
-  stage weights so `.weight_in * .factor` equals the outgoing weight by
-  construction), plus that step’s native per-unit quantities when it
-  exposes them (for a propensity step, `.propensity` and `.class`).
-- **[`domain_summary()`](https://jpferreira33.github.io/weightflow/dev/reference/domain_summary.md)**
-  reports, for a study domain (e.g. a department / DAM), how the weights
-  move within each domain at every stage of the cascade – active units,
-  sum of weights, mean weight and Kish design effect – so weight
-  movement can be reviewed step by step per domain for quality control
-  (requested by ECLAC). Domains follow their factor / numeric order, a
-  missing domain value is shown as an explicit `(missing)` domain, and
-  `by` accepts several columns (crossed).
+  adjustment, with quality alerts.
+- **Honest variance for machine-learning adjustments**: a flexible
+  learner run without `crossfit` now raises an alert.
+- **Inspection accessors**:
+  [`collect_propensities()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_propensities.md),
+  [`collect_step_detail()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_step_detail.md)
+  and
+  [`domain_summary()`](https://jpferreira33.github.io/weightflow/dev/reference/domain_summary.md).
+- **Per-subgroup trimming** (`by` in
+  [`step_trim_calibrated()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_calibrated.md)),
+  and jackknife export through
+  [`collect_replicate_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_replicate_weights.md).
+- Adding a step to a prepped recipe now clears the results, so stale
+  weights cannot be read by accident.
 
 ### Bug fixes and documentation
 
-- Robustness and correctness fixes for uncommon edge cases – malformed
-  or degenerate inputs, replicate-variance accounting, and the HTML
-  report – each covered by a regression test.
-- Documentation overhaul: help pages reviewed and rewritten, estimator
-  formulas added to the details, and a new `?weightflow-concepts` page.
+- Robustness and correctness fixes for edge cases in the cascade, the
+  replicate variance and the HTML report, each covered by a regression
+  test.
+- Help pages reviewed and rewritten, with estimator formulas in the
+  details.
 
 ## weightflow 1.0.0
 
@@ -348,184 +369,32 @@ CRAN release: 2026-08-04
 
 ### New features
 
-- **Tidy control totals that disagree on N now reconcile instead of
-  failing.** When the tidy `totals` given to
-  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
-  do not all sum to the same population size (typical rounding of
-  independently produced control totals), the largest margin is kept as
-  the reference N and the others are rescaled proportionally, so their
-  internal distribution is preserved and the calibration always closes.
-  This applies to both `method = "raking"` (which previously could fail
-  to converge) and `method = "linear"` / GREG (which previously used the
-  first margin silently). The adjustment is reported through a message
-  (informative, never fatal, so it is safe under `options(warn = 2)`)
-  and is carried into
-  [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md),
-  where it appears in the points-of-attention panel and the calibration
-  step card listing every rescaled margin and the common N, so
-  control-total mismatches are surfaced for review rather than hidden.
-  This keeps the tidy interface usable without the manual dropping of a
-  category that a design matrix would otherwise require.
-
-- **Unweighted propensity models.**
-  `step_nonresponse(method = "propensity")` gains `weight_model`
-  (default `TRUE`). With `FALSE` the response-propensity model is fit
-  unweighted, so the incoming weights enter only the 1/p (or class)
-  adjustment and not the model fit – useful when the weights are
-  unrelated to response given the covariates (Little & Vartivarian
-  2003). Works at unit and household (cluster) level and across all
-  engines. On a suggestion by Andrés Gutiérrez (ECLAC - Statistics
-  Division).
-
-- **Nonresponse by calibration (two-phase).**
-  [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md)
-  gains `method = "calibration"`: instead of weighting classes or
-  inverse propensities, it adjusts for nonresponse by calibrating the
-  respondents’ weights to auxiliary totals (Lundstrom & Sarndal 1999;
-  Sarndal & Lundstrom 2005). With `totals = NULL` (default) the targets
-  are the R+NR design-weighted totals at that stage, so the calibrated
-  respondent estimates reproduce the pre-nonresponse cascade estimates
-  exactly (the two-phase / sample-level case, Estevao & Sarndal 2002);
-  supply `totals` to calibrate to population totals instead. Continuous
-  and categorical auxiliaries, the distance `calfun`
-  (linear/raking/logit), `bounds` and `penalty` (ridge) all carry over
-  from
-  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md).
-  The sample-level target is recomputed inside each bootstrap/jackknife
-  replicate, so the two-phase variance is captured by the recipe-aware
-  machinery. With `equal_within_cluster = TRUE` (and a `cluster`) the
-  adjustment is integrative (Lemaitre-Dufour): the responding members of
-  a household share a single calibration factor, so nonresponse
-  calibration keeps the weights constant within household, as in a
-  household survey. `method = "weighting_class"` remains the
-  post-stratification (joint-cell) special case; the marginal (IPF via
-  `margins`) variant is planned for a later 0.3.0 increment.
-
-- **[`step_trim_calibrated()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_calibrated.md):
-  trimmed (range-restricted) calibration.** Trims already-calibrated
-  weights into an absolute interval `[lower, upper]` while **preserving
-  the calibration totals**, unlike
-  [`step_trim_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_weights.md)
-  which caps and redistributes (breaking the constraints). It is a
-  bounded re-calibration (the generalized exponential method of Folsom &
-  Singh 2000): the targets to preserve are the totals the incoming
-  weights already achieve, and the absolute-weight bound becomes a
-  per-unit factor bound `w_new / w in [lower/w, upper/w]`, solved with
-  the range-restricted Euclidean distance (`calfun = "linear"`, the
-  default) or the multiplicative one (`"raking"`). Weights inside the
-  range stay put; out-of-range ones saturate at their bound and the rest
-  move minimally to restore every total. If the range is infeasible, the
-  unmet totals are relaxed and a warning is raised. It reuses the
-  bounded-calibration solver, now able to take per-unit bounds. With
-  `equal_within_cluster = TRUE` (and a `cluster`) the trimming is
-  integrative: one factor per household, so weights that were constant
-  within household stay constant (the household-level analogue of
-  `survey`’s `aggregate.stage` calibration).
-
-- **Lonely-PSU handling and parallelism in the replicate-variance
-  functions.**
+- **Nonresponse by calibration**
+  (`step_nonresponse(method = "calibration")`) and unweighted propensity
+  models (`weight_model = FALSE`).
+- **Trimmed calibration**
+  ([`step_trim_calibrated()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_calibrated.md)):
+  trim calibrated weights into an absolute interval while preserving the
+  calibration totals.
+- **Tidy control totals that disagree on N now reconcile** instead of
+  failing, with a message naming the rescaling.
+- **Lonely-PSU handling and parallelism** in
   [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
   and
-  [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md)
-  gain a `lonely_psu` argument: `"certainty"` (default) keeps the
-  previous behaviour (single-PSU strata are self-representing,
-  contribute no variance, and warn), while `"collapse"` merges
-  single-PSU strata into a pseudo-stratum so they are resampled and
-  yield a (conservative) variance instead of zero. Both functions also
-  gain a `cores` argument: with `cores > 1` the per-replicate re-preps
-  run in parallel via
-  [`parallel::mclapply`](https://rdrr.io/r/parallel/mclapply.html)
-  (forking; serial on Windows). The resampling is drawn up front from
-  the `seed`, so the parallel run is bit-identical to the serial one.
-
-- **`redistribute` argument for
-  [`step_trim_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_weights.md).**
-  The trimmed mass can now be shared among the untrimmed units either in
-  proportion to their weights (`"proportional"`, the default, keeps
-  their relative sizes) or in equal amounts (`"uniform"`, the same
-  amount to each untrimmed unit, with already-trimmed cases not reused).
-  The `"uniform"` option reproduces
-  [`survey::trimWeights()`](https://rdrr.io/pkg/survey/man/trimWeights.html)
-  exactly, for bit-for-bit agreement when a weighting pipeline is
-  validated against `survey`.
-
+  [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md),
+  and a `redistribute` argument for
+  [`step_trim_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_weights.md).
 - **[`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md)
-  is now a full methodological quality report (GSBPM 5.6 / ESS style).**
-  With `narrative = TRUE` (default) the HTML report reads like an
-  official quality report: an auto-generated executive summary (the
-  cascade in prose plus the headline design effect, effective n and
-  R-indicator) and a natural-language paragraph on each step built from
-  its own parameters and diagnostics, in English or Spanish (new
-  `lang`). A new `metadata` argument adds a reference-metadata header
-  card aligned to the ESS SIMS / ESMS concepts and GSBPM sub-process 5.6
-  (operation, reference period, coverage, producer, contact, sampling
-  frame, the source and date of the control totals, version,
-  confidentiality). When the recipe has eligibility / nonresponse steps,
-  a “Fieldwork outcomes” card reconstructs every case’s disposition and
-  reports the AAPOR response rate in three variants, from most to least
-  conservative in how unknown-eligibility cases are treated, RR1 \<= RR3
-  (CASRO, e-adjusted) \<= RR5, weighted and unweighted (Valliant, Dever
-  & Kreuter 2018, ch. 6). The executive summary also aggregates a
-  “Points of attention” panel (steps that did not converge or raised an
-  alert, each with a short recommendation), a truthful status checklist
-  (convergence, final design effect, extreme and replicate weights,
-  alerts) and a completion line; calibration steps get descriptive names
-  by their auxiliaries and a relative-deviation column on their
-  target/achieved tables. Set `narrative = FALSE` for the previous
-  tables-only report.
-
-- **New analytical cards, charts and navigation in
-  [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md).**
-  A per-domain reliability card (new `domains` one-sided formula: active
-  n, sum of weights, CV, Kish design effect and effective n within each
-  domain, one table per term, `+` separate and `:` crossed). A per-step
-  impact table (the change in Kish deff and CV versus the previous
-  stage, each step’s share of the total \|deff change\|, and whether it
-  adds variance or recovers efficiency). A Kish design-effect evolution
-  chart across stages. A replication-design card (new `replicates`, a
-  `weightflow_boot` / `weightflow_jack` object: method, replicates,
-  strata, mean PSUs per stratum, lonely-PSU handling, seed, cores and
-  run time);
-  [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
-  and
-  [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md)
-  now record this metadata. Plus a navigation menu, conditional
-  colouring of the design-effect cells, a plain-language interpretation
-  of the final design effect, collapsible per-step details, and a
-  restyle to the package identity. Still pure inline SVG, no JavaScript
-  and no new dependencies.
+  becomes a full methodological quality report** (GSBPM 5.6 / ESS
+  style), with a narrative mode, a per-domain reliability card and new
+  charts.
 
 ### Bug fixes
 
-- **Cross-fitting no longer errors in a fresh session.** With a
-  `crossfit_seed`,
-  [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md)
-  and
-  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md)
-  saved and restored the global RNG state but assumed `.Random.seed`
-  already existed, which fails in a session that has not yet drawn a
-  random number (e.g. a vignette build). The state is now saved only
-  when present and unset again otherwise.
-
-- **[`step_trim_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_weights.md)
-  now trims negative weights.** It previously acted only on positive
-  weights (`w > 0`), so negative weights produced by unbounded linear
-  calibration were left untouched by a lower floor. It now trims every
-  non-zero weight, flooring negatives to `lower`, while still leaving
-  dropped units (weight exactly 0) alone. Recipes without negative
-  weights are unaffected.
-
-- **Reproducible report scatter plots.** The weight before/after scatter
-  in
-  [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md)
-  subsampled points at random (without a seed) when a step had more than
-  800 units, so the plotted cloud changed between renders even though
-  the weights were identical. It now uses a deterministic thinning
-  (`.thin_scatter()`): all points are drawn up to `cap = 3000`, and
-  above that the plot always keeps both tails on each axis
-  (smallest/largest weights before and after) and the largest departures
-  from the y = x line, then systematically thins the dense core. The
-  scatter is now identical across runs and never drops the outliers.
+- Cross-fitting no longer errors in a fresh session,
+  [`step_trim_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_weights.md)
+  now trims negative weights, and the report’s before/after scatter is
+  reproducible.
 
 ## weightflow 0.2.0
 
@@ -533,237 +402,68 @@ CRAN release: 2026-07-22
 
 ### New features
 
-- **Tidy population totals for
-  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md).**
-  In addition to the classic `margins`/`totals` inputs (which keep
-  working unchanged), calibration targets can now be given as tidy data
-  frames, paired with the new `count` argument that names the counts
-  column:
-  - *Post-stratification*: a data frame with one or more category
-    columns plus a counts column. Several category columns are crossed
-    automatically, so there is no need to build a collapsed cell
-    variable by hand.
-  - *Raking*: a list of data frames, one per margin.
-  - *Linear/GREG*: a named list matching the formula terms, with a data
-    frame (all categories) for each factor and a single number for each
-    continuous total; weightflow builds the model.matrix totals
-    internally, so the user never drops a reference category or handles
-    the intercept. Calibration also reports clearer diagnostics and
-    warnings: post-stratification flags cells in the sample but missing
-    from the totals (error) or in the totals but absent from the sample
-    (warning); raking warns on mutually inconsistent margins or
-    non-convergence; linear calibration warns when the constraints are
-    not fully satisfied; and calibration variables with missing values
-    raise an informative error.
-- **Subsampling of more than one person per household in
-  [`step_select_within()`](https://jpferreira33.github.io/weightflow/dev/reference/step_select_within.md).**
-  A new `n_selected` argument (a single number or an unquoted column)
-  works alongside `n_eligible` for simple random selection of a
-  subsample: the weight is multiplied by `n_eligible / n_selected`
-  (equivalent to `prob = n_selected/n_eligible`). It defaults to 1, so
-  selecting a single person keeps working unchanged.
-- **External consistency totals for
-  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md).**
-  The totals of the `x_formula` auxiliaries can now be supplied through
-  the new `x_totals` argument, in the same two shapes as
-  `step_calibrate(method = "linear")`: the tidy format (a named list
-  with a data frame per factor, paired with `count`, and a single number
-  per continuous total) or the classic model-matrix vector. This covers
-  the common case where the X control totals come from an external
-  source rather than from the frame; the auxiliaries then need to be
-  present only in the sample, not in `population`. When `x_totals` is
-  `NULL` (default) the X totals are still taken from `population`, so
-  existing code is unchanged. `population` remains required, because the
-  model-assisted block predicts each outcome over every population unit.
-  Model calibration now also warns, like linear calibration, when the
-  achieved totals do not fully satisfy the constraints (collinear or
-  ill-conditioned auxiliaries).
-- **Delete-a-PSU jackknife variance (recipe-aware).**
-  [`jackknife_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_weights.md)
-  builds jackknife replicate weights by deleting one PSU at a time and
-  re-running the whole recipe on each replicate, so the replicate
-  weights carry the variability of every adjustment. It is the
-  stratified jackknife (JKn) with `strata`/`psu`, the unstratified
-  jackknife (JK1) with `strata = NULL`, and the delete-one-unit
-  jackknife with `psu = NULL`.
-  [`jackknife_estimate()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_estimate.md)
-  (plus
-  [`jack_total()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_estimate.md)
-  /
-  [`jack_mean()`](https://jpferreira33.github.io/weightflow/dev/reference/jackknife_estimate.md))
-  summarise a statistic with the JKn variance and match `survey`’s
-  replicate jackknife for totals.
-  [`as_svrepdesign()`](https://jpferreira33.github.io/weightflow/dev/reference/as_svydesign.md)
-  now also accepts a jackknife object, so the recipe-aware replicate
-  weights flow into `survey`/`srvyr` for any estimand and any domain.
-- **Domain (partitioned) calibration in
-  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md).**
-  A new `by` argument names a domain (partition) column; the weights are
-  then calibrated **independently within each domain**, each to its own
-  totals (partitioned / domain calibration). The tidy totals carry the
-  domain as a column, and a continuous total becomes a data frame
-  `domain, value` (one total per domain); the domain variable does not
-  go in the formula/margins. It composes with `calfun`, `bounds`,
-  `penalty` and `equal_within_cluster`, applied within each domain, and
-  reproduces every domain’s benchmarks. `by = NULL` (default) calibrates
-  globally, unchanged.
-- **Exponential (raking) distance for
-  `step_calibrate(method = "linear")`.** `calfun` now also accepts
-  `"raking"` (the multiplicative distance g = exp(u)), next to
-  `"linear"` and `"logit"`. It keeps the calibration weights positive
-  without needing explicit `bounds` and still satisfies the constraints
-  exactly, and works on mixed categorical and continuous auxiliaries as
-  well as with the integrative option (`equal_within_cluster`, one
-  weight per cluster). Matches `survey::calibrate(calfun = "raking")`.
-- **R-indicator of response representativity (automatic diagnostic).**
-  When the recipe includes a nonresponse adjustment,
-  [`summary()`](https://rdrr.io/r/base/summary.html) and
-  [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md)
-  now report the R-indicator (Schouten, Cobben & Bethlehem), R = 1 -
-  2\*S, with S the design-weighted standard deviation of the estimated
-  response propensities over the eligible sample: closer to 1 means a
-  more representative response and less nonresponse-bias risk. The
-  report also shows the unconditional partial R-indicators by auxiliary,
-  pointing to which variable drives the lack of representativity. It is
-  computed on the auxiliaries of the nonresponse step and needs no new
-  function or user action; recipes without a nonresponse step are
-  unaffected.
-- **Machine-learning response propensities** (CART, random forest and
-  gradient boosting via `xgboost`) for
-  [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md)
-  and
-  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md).
-- **k-fold cross-fitting** (`crossfit`) to estimate each unit
-  out-of-sample, with folds formed by cluster to avoid leakage.
-- **Ridge (penalized) calibration** (`penalty`) to keep weights stable
-  with many auxiliaries.
-- **Potter MSE-optimal trimming** (`method = "potter"`), a data-driven
-  cutoff.
+- **Tidy population totals** for
+  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md),
+  alongside the classic `margins`/`totals` inputs.
+- **Domain (partitioned) calibration** (`by`) and the **exponential
+  (raking) distance** (`calfun = "raking"`) for linear calibration.
+- **Delete-a-PSU jackknife** variance, recipe-aware like the bootstrap.
+- **Machine-learning response propensities** (CART, random forest,
+  xgboost) with **k-fold cross-fitting**, **ridge (penalized)
+  calibration**, and **Potter MSE-optimal trimming**.
 - **Quality alerts in
-  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md).**
-  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md)
-  now computes non-fatal quality alerts and stores them on the prepped
-  object (`$alerts`) and per step: negative or sub-1 weights and
-  g-factors outside the Deville-Särndal bounds `[0.1, 10]` after
-  calibration, small adjustment cells (new `min_cell_n`, default 30,
-  following Kalton and Flores-Cervantes 2003) and excessive adjustment
-  factors (new `max_factor`, default 2.5). Alerts always appear in the
-  HTML report; set `prep(warn = TRUE)` to also raise them as R warnings.
-- **Weight distribution and alerts in
-  [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md).**
-  The report gains a “Weight distribution (final)” summary (min, p1,
-  median, p99, max, max/min ratio, and counts of negative, sub-1 and
-  extreme weights) and a per-step “Quality alerts” block.
-- **New `disposition` column in the `sample_one` example data.** A
-  single factor with the full field disposition (eligible respondent,
-  eligible nonrespondent, household nonresponse, ineligible, unknown
-  eligibility), recoded from the existing indicator columns (which are
-  kept). It gives a tidy single-column view of the dispositions and can
-  be used directly via logical conditions in the steps.
-- **New vignette “Preparing the sample: eligibility and response before
-  weighting”**, on how the input sample should be classified (the
-  disposition tree), how it is sized (eligibility and response
-  inflation) and how the dispositions map to the adjustment steps.
+  [`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md)**,
+  an **R-indicator** of response representativity, and a
+  weight-distribution summary in the report.
+- Subsampling more than one person per household (`n_selected`),
+  external consistency totals for model calibration (`x_totals`), and a
+  new vignette on preparing the sample.
 
 ### Bug fixes
 
-- The optional machine-learning engines (`engine = "forest"` via ranger,
-  `engine = "boost"` via xgboost) now run single-threaded by default,
-  for reproducibility and to respect the core limits applied in CRAN
-  checks. Set `options(weightflow.num_threads = n)` to use `n` threads.
-
+- The optional machine-learning engines now run single-threaded by
+  default, for reproducibility and to respect CRAN core limits.
 - [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md)
-  now flags calibration steps that did not converge. When a raking,
-  linear or bounded calibration stops without satisfying the requested
-  totals (the same condition that already prints a console warning), the
-  HTML report shows a “Did not converge” alert on that step and no
-  longer states that the step converged. Previously the report always
-  reported convergence, regardless of the actual result.
-
+  flags calibration steps that did not converge.
 - `step_calibrate(equal_within_cluster = TRUE)` now implements the
-  genuine Lemaitre-Dufour (1987) integrative method: each unit’s
-  auxiliaries are replaced by their household mean before a person-level
-  calibration, so the per-household penalty scales with household size.
-  This matches `survey`’s `calibrate(aggregate.stage = )`
-  (Vanderhoeft 2001) to machine precision. The previous implementation
-  used a household-level distance (summed auxiliaries, uniform
-  per-household penalty), a different (non-standard) method.
-  Integrative-calibration weights will change; totals are still met
-  exactly and weights remain constant within household.
+  genuine Lemaitre-Dufour (1987) integrative method.
 
 ## weightflow 0.1.0
 
 CRAN release: 2026-06-30
 
-First release.
+First release. The weighting cascade as a declarative recipe:
 
-A dependency-free, pipeable API to compute survey weights from design
-base weights through a chain of hierarchical adjustment stages. Build a
-recipe lazily, estimate it with
-[`prep()`](https://jpferreira33.github.io/weightflow/dev/reference/prep.md),
-and extract the weights with
-[`collect_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_weights.md).
-Separating *define* from *apply* makes the whole process reproducible
-and auditable, and lets the bootstrap re-run the entire cascade on each
-replicate.
-
-### Adjustment steps
-
-- [`step_unknown_eligibility()`](https://jpferreira33.github.io/weightflow/dev/reference/step_unknown_eligibility.md):
-  redistribute the weight of unknown-eligibility cases to the known ones
-  (person- or household-level via `cluster`).
-- [`step_drop_ineligible()`](https://jpferreira33.github.io/weightflow/dev/reference/step_drop_ineligible.md):
-  zero out out-of-scope units.
-- [`step_select_within()`](https://jpferreira33.github.io/weightflow/dev/reference/step_select_within.md):
-  within-household selection (unequal `prob` or equal `n_eligible`).
-- [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md):
-  weighting-class or propensity adjustment, at the person or household
-  level (`cluster`).
-- [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md):
-  raking, post-stratification and linear/GREG calibration, with bounded
-  (Deville-Särndal) and integrative (one weight per household) cluster
-  options.
-- [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md):
-  Wu-Sitter model calibration.
-- [`step_trim()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim.md),
+- **Adjustment steps**:
+  [`step_unknown_eligibility()`](https://jpferreira33.github.io/weightflow/dev/reference/step_unknown_eligibility.md),
+  [`step_drop_ineligible()`](https://jpferreira33.github.io/weightflow/dev/reference/step_drop_ineligible.md),
+  [`step_select_within()`](https://jpferreira33.github.io/weightflow/dev/reference/step_select_within.md),
+  [`step_nonresponse()`](https://jpferreira33.github.io/weightflow/dev/reference/step_nonresponse.md),
+  [`step_calibrate()`](https://jpferreira33.github.io/weightflow/dev/reference/step_calibrate.md)
+  (raking, post-stratification, linear/GREG, bounded and integrative),
+  [`step_model_calibration()`](https://jpferreira33.github.io/weightflow/dev/reference/step_model_calibration.md),
+  [`step_trim()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim.md),
   [`step_trim_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/step_trim_weights.md),
   [`step_round()`](https://jpferreira33.github.io/weightflow/dev/reference/step_round.md),
-  [`step_rescale()`](https://jpferreira33.github.io/weightflow/dev/reference/step_rescale.md):
-  trimming, rounding and rescaling.
-- [`step_assert()`](https://jpferreira33.github.io/weightflow/dev/reference/step_assert.md):
-  quality checkpoint (deff, weight ratio, effective n).
-
-### Inspection and reporting
-
-- [`summary()`](https://rdrr.io/r/base/summary.html),
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
-  [`weight_factors()`](https://jpferreira33.github.io/weightflow/dev/reference/weight_factors.md)
-  for per-stage diagnostics.
-- [`design_effect()`](https://jpferreira33.github.io/weightflow/dev/reference/design_effect.md)
-  for the Kish design effect and effective sample size.
-- [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md)
-  builds a self-contained HTML report with a pipeline diagram, the
-  variables used, per-stage summaries and per-step visuals.
-
-### Variance estimation
-
-- [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
-  resamples PSUs within strata (Rao-Wu rescaling) and re-applies the
-  whole recipe on each replicate, so the replicate weights carry the
-  variability of every adjustment.
-- [`boot_mean()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
+  [`step_rescale()`](https://jpferreira33.github.io/weightflow/dev/reference/step_rescale.md)
   and
-  [`boot_total()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
-  return the estimate, standard error and CI.
-- [`as_svydesign()`](https://jpferreira33.github.io/weightflow/dev/reference/as_svydesign.md),
+  [`step_assert()`](https://jpferreira33.github.io/weightflow/dev/reference/step_assert.md).
+- **Inspection and reporting**:
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`weight_factors()`](https://jpferreira33.github.io/weightflow/dev/reference/weight_factors.md),
+  [`design_effect()`](https://jpferreira33.github.io/weightflow/dev/reference/design_effect.md)
+  and a self-contained HTML report from
+  [`report_weighting()`](https://jpferreira33.github.io/weightflow/dev/reference/report_weighting.md).
+- **Variance estimation**:
+  [`bootstrap_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_weights.md)
+  (Rao-Wu rescaling, re-applying the whole recipe on each replicate),
+  [`boot_mean()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md)
+  /
+  [`boot_total()`](https://jpferreira33.github.io/weightflow/dev/reference/bootstrap_estimate.md),
+  and bridges to `survey` / `srvyr` through
+  [`as_svydesign()`](https://jpferreira33.github.io/weightflow/dev/reference/as_svydesign.md),
   [`as_svrepdesign()`](https://jpferreira33.github.io/weightflow/dev/reference/as_svydesign.md)
   and
-  [`collect_replicate_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_replicate_weights.md)
-  bridge to the `survey` and `srvyr` packages for design-based
-  inference.
-
-### Data
-
-- Bundled example datasets `population`, `sample_survey` (take-all
-  roster) and `sample_one` (multistage select-one design), all with
-  stratum, PSU and design weight.
+  [`collect_replicate_weights()`](https://jpferreira33.github.io/weightflow/dev/reference/collect_replicate_weights.md).
+- **Example data**: `population`, `sample_survey` and `sample_one`.

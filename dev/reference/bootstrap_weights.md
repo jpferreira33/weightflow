@@ -21,7 +21,8 @@ bootstrap_weights(
   lonely_psu = c("certainty", "collapse"),
   seed = NULL,
   cores = 1L,
-  progress = TRUE
+  progress = TRUE,
+  .tp_component = c("full", "phase1", "phase2")
 )
 ```
 
@@ -83,6 +84,14 @@ bootstrap_weights(
 
   print progress every 25 replicates (serial only).
 
+- .tp_component:
+
+  internal. For a two-phase recipe, `"full"` (default) draws the coupled
+  factor; `"phase1"` / `"phase2"` draw only the phase-1 or phase-2
+  component of the coupling. Used by
+  [`two_phase_variance()`](https://jpferreira33.github.io/weightflow/dev/reference/two_phase_variance.md)
+  to split \\V = V_1 + V_2\\; not for direct use.
+
 ## Value
 
 An object of class `weightflow_boot` with the `replicates` matrix (units
@@ -131,4 +140,5 @@ bootstrap_weights(spec_f, replicates = 50, strata = "region", psu = "psu",
 #>   strata     : region
 #>   psu        : psu
 #>   df         : 96  (fpc applied)
+#>   MCSE(SE)   : ~10.0% of any SE from this object (Monte Carlo noise at R = 50)
 ```
